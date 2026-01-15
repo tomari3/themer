@@ -1,0 +1,210 @@
+#!/usr/bin/env bash
+#
+# themer - Universal theme manager for your system
+#
+# Usage: themer [OPTIONS] <COMMAND> [ARGS]
+#
+
+set -euo pipefail
+
+readonly THEMER_VERSION="0.1.0"
+readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# XDG Base Directory Specification
+readonly CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/themer"
+readonly DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/themer"
+readonly CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/themer"
+
+# Source library files
+if [[ -f "${SCRIPT_DIR}/../lib/core.sh" ]]; then
+  source "${SCRIPT_DIR}/../lib/core.sh"
+else
+  # Installed location
+  source "/usr/local/lib/themer/core.sh"
+fi
+
+#######################################
+# Display usage information
+# Globals:
+#   None
+# Arguments:
+#   None
+# Outputs:
+#   Usage text to stdout
+#######################################
+usage() {
+  cat << EOF
+themer - Universal theme manager for your system
+
+USAGE:
+    themer [OPTIONS] <COMMAND> [ARGS]
+
+COMMANDS:
+    set <theme>         Set active theme and regenerate all outputs
+    get <color>         Get a single color value
+    apply               Regenerate all outputs for current theme
+    list                List available themes
+    list-formats        List supported output formats
+    preview             Preview current theme colors in terminal
+    validate <file>     Validate a theme file
+    env                 Print path to sourceable shell file
+    init                Initialize themer configuration
+    import <file>       Import theme from external format
+
+OPTIONS:
+    -c, --config <FILE>    Use alternate config file
+    -t, --theme <NAME>     Override theme (temporary, does not set)
+    -v, --verbose          Enable verbose output
+    -q, --quiet            Suppress non-error output
+    -h, --help             Show this help message
+    --version              Show version information
+
+EXAMPLES:
+    themer set tokyo-night       # Switch theme system-wide
+    themer get bg                # Get background color
+    themer get accent --0x       # Get accent as 0xAARRGGBB format
+    themer apply                 # Regenerate all outputs
+    themer list                  # Show available themes
+
+SHELL INTEGRATION:
+    Add to your .bashrc or .zshrc:
+        source "\$(themer env)"
+
+    Then use variables in your scripts:
+        echo "Background: \$THEMER_BG"
+
+For more information, see themer(1) or visit:
+    https://github.com/user/themer
+EOF
+}
+
+#######################################
+# Display version information
+# Globals:
+#   THEMER_VERSION
+# Arguments:
+#   None
+# Outputs:
+#   Version string to stdout
+#######################################
+version() {
+  echo "themer ${THEMER_VERSION}"
+}
+
+#######################################
+# Main entry point
+# Globals:
+#   CONFIG_DIR, DATA_DIR
+# Arguments:
+#   Command line arguments
+# Returns:
+#   0 on success, non-zero on error
+#######################################
+main() {
+  # Default values
+  local config_file="${CONFIG_DIR}/config.toml"
+  local verbose=0
+  local quiet=0
+  local theme_override=""
+
+  # Parse global options
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -h|--help)
+        usage
+        exit 0
+        ;;
+      --version)
+        version
+        exit 0
+        ;;
+      -v|--verbose)
+        verbose=1
+        shift
+        ;;
+      -q|--quiet)
+        quiet=1
+        shift
+        ;;
+      -c|--config)
+        [[ -z "${2:-}" ]] && die "Option $1 requires an argument"
+        config_file="$2"
+        shift 2
+        ;;
+      -t|--theme)
+        [[ -z "${2:-}" ]] && die "Option $1 requires an argument"
+        theme_override="$2"
+        shift 2
+        ;;
+      -*)
+        die "Unknown option: $1"
+        ;;
+      *)
+        break
+        ;;
+    esac
+  done
+
+  # Export for use in subcommands
+  export THEMER_VERBOSE="$verbose"
+  export THEMER_QUIET="$quiet"
+  export THEMER_CONFIG_FILE="$config_file"
+  export THEMER_THEME_OVERRIDE="$theme_override"
+
+  # Require a command
+  if [[ $# -eq 0 ]]; then
+    usage
+    exit 1
+  fi
+
+  local cmd="$1"
+  shift
+
+  # Ensure directories exist
+  init_directories
+
+  # Dispatch to subcommand
+  case "$cmd" in
+    set)
+      cmd_set "$@"
+      ;;
+    get)
+      cmd_get "$@"
+      ;;
+    apply)
+      cmd_apply "$@"
+      ;;
+    list)
+      cmd_list "$@"
+      ;;
+    list-formats)
+      cmd_list_formats "$@"
+      ;;
+    preview)
+      cmd_preview "$@"
+      ;;
+    validate)
+      cmd_validate "$@"
+      ;;
+    env)
+      cmd_env "$@"
+      ;;
+    init)
+      cmd_init "$@"
+      ;;
+    import)
+      cmd_import "$@"
+      ;;
+    *)
+      err "Unknown command: $cmd"
+      echo "" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+}
+
+# Only run main if script is executed (not sourced)
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  main "$@"
+fi

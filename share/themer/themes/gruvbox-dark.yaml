@@ -1,0 +1,23 @@
+---
+name: 'Gruvbox Dark'
+author: 'morhetz'
+variant: 'dark'
+color_01: '#282828'    # Black (Host)
+color_02: '#cc241d'    # Red (Syntax string)
+color_03: '#98971a'    # Green (Command)
+color_04: '#d79921'    # Yellow (Command second)
+color_05: '#458588'    # Blue (Path)
+color_06: '#b16286'    # Magenta (Syntax var)
+color_07: '#689d6a'    # Cyan (Prompt)
+color_08: '#a89984'    # White
+color_09: '#928374'    # Bright Black
+color_10: '#fb4934'    # Bright Red (Command error)
+color_11: '#b8bb26'    # Bright Green (Exec)
+color_12: '#fabd2f'    # Bright Yellow
+color_13: '#83a598'    # Bright Blue (Folder)
+color_14: '#d3869b'    # Bright Magenta
+color_15: '#8ec07c'    # Bright Cyan
+color_16: '#ebdbb2'    # Bright White
+background: '#282828'  # Background
+foreground: '#ebdbb2'  # Foreground (Text)
+cursor: '#ebdbb2'      # Cursor
